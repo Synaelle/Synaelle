@@ -29,7 +29,7 @@ jobs:
 
       - name: commit when it changed
         run: |
-          git add assets/languages-dark.svg assets/languages-light.svg
+          git add assets/languages-*.svg
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
