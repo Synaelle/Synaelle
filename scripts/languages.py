@@ -2,9 +2,8 @@
 """Draw the "Most used languages" picture for the profile README.
 
 Reads the languages of every repository the token can see, adds up their
-bytes and writes assets/languages-dark.svg and assets/languages-light.svg,
-each with a -narrow version for phones. Only the Python standard library is
-used.
+bytes and writes assets/languages-dark.svg and assets/languages-light.svg.
+Only the Python standard library is used.
 
 Hearts float beside Synaelle. The area of each one is the share of its
 language, in the colour GitHub gives it.
@@ -35,7 +34,6 @@ SHOWN = 5            # languages listed before the rest becomes "Other"
 HIDE = set()         # languages to leave out, like {"HTML", "CSS"}
 SKIP = set()         # repositories to leave out, like {"synaweb"}
 TITLE = "Most used languages"
-CREDIT = "art by Paccha"
 
 # Ficelle tokens
 THEMES = {
@@ -44,21 +42,22 @@ THEMES = {
 }
 INK, PAPER = "#161413", "#FFFFFF"
 
-# x, y and width of the art, then the box the hearts go in (left, top, right, bottom)
-# and the spot in it each heart aims for, biggest first, as parts of its width and height
-SHAPES = {
-    "": {"size": (846, 312), "art": (22, 32, 257), "line": (0, 300), "box": (314, 8, 846, 284), "unit": 28.5,
-         "aims": ((0.2, 0.52), (0.58, 0.22), (0.85, 0.46), (0.57, 0.68), (0.57, 0.92), (0.87, 0.88))},
-    "-narrow": {"size": (400, 528), "art": (90, 4, 220), "line": (50, 350), "box": (4, 258, 396, 520), "unit": 23.5,
-                "aims": ((0.25, 0.4), (0.72, 0.2), (0.84, 0.6), (0.15, 0.92), (0.5, 0.95), (0.85, 0.95))},
-}
+WIDTH, HEIGHT = 640, 210
+ART_X, ART_Y, ART_WIDTH = 14, 12, 196
+# the line she sits on, from the left edge
+LINE = 226
+# where the hearts go (left, top, right, bottom) and the spot in it each one
+# aims for, biggest first, as parts of its width and height
+BOX = (236, 4, 640, 206)
+AIMS = ((0.2, 0.5), (0.58, 0.22), (0.86, 0.42), (0.58, 0.62), (0.58, 0.92), (0.88, 0.92))
+UNIT = 22            # the size of a heart of 1%
 ART_RATIO = 300 / 303
 
 HEART = ("M12 21.5C5 16.5 1 12.6 1 7.6 1 4 3.7 1.2 7 1.2c2.1 0 3.8 1 5 2.8"
          "C13.2 2.2 14.9 1.2 17 1.2c3.3 0 6 2.8 6 6.4 0 5-4 8.9-11 13.9Z")
 TILTS = (-7, 8, -5, 9, -10, 7)
-GAP = 10             # between two hearts, so they never touch while floating
-INSIDE_MIN = 13      # the smallest name written inside a heart
+GAP = 8              # between two hearts, so they never touch while floating
+INSIDE_MIN = 11      # the smallest name written inside a heart
 LETTER = 0.56        # the width of an average Fredoka letter, in ems
 
 
@@ -157,16 +156,16 @@ def measure(rows, unit):
         if inside >= INSIDE_MIN:
             boxes.append((size, inside, size, size))
         else:
-            boxes.append((size, 0, size + 8 + max(len(name) * LETTER * 16, 36), max(size, 38)))
+            boxes.append((size, 0, size + 7 + max(len(name) * LETTER * 15, 34), max(size, 34)))
     return boxes
 
 
-def place(boxes, box, aims):
+def place(boxes):
     """The top left corner of each heart, at the free spot nearest its aim, or None when they do not fit."""
-    left, top, right, bottom = box
+    left, top, right, bottom = BOX
     placed = []
     for i, (_, _, w, h) in enumerate(boxes):
-        across, down = aims[i % len(aims)]
+        across, down = AIMS[i % len(AIMS)]
         aim = left + across * (right - left), top + down * (bottom - top)
         spots = [(x, y) for y in range(top, int(bottom - h) + 1, 4) for x in range(left, int(right - w) + 1, 4)
                  if all(x + w + GAP <= px or px + pw + GAP <= x or y + h + GAP <= py or py + ph + GAP <= y
@@ -178,12 +177,11 @@ def place(boxes, box, aims):
     return [(x, y) for x, y, _, _ in placed]
 
 
-def render(rows, theme, shape, face, art, marks):
-    c, s = THEMES[theme], SHAPES[shape]
-    width, height = s["size"]
-    unit = s["unit"]
+def render(rows, theme, face, art, marks):
+    c = THEMES[theme]
+    unit = UNIT
     boxes = measure(rows, unit)
-    while (spots := place(boxes, s["box"], s["aims"])) is None:
+    while (spots := place(boxes)) is None:
         unit *= 0.96
         boxes = measure(rows, unit)
 
@@ -194,23 +192,22 @@ def render(rows, theme, shape, face, art, marks):
         if inside:
             ink = ink_on(colour)
             middle, line = x + size / 2, y + size * 0.47
-            small = max(inside * 0.6, 12)
+            small = max(inside * 0.6, 11)
             words = (f'<text x="{middle:.1f}" y="{line:.1f}" font-size="{inside:.1f}" fill="{ink}" text-anchor="middle">{escape(name)}</text>'
                      f'<text x="{middle:.1f}" y="{line + small * 1.25:.1f}" font-size="{small:.1f}" fill="{ink}" text-anchor="middle" class="share">{share}</text>')
         else:
-            side, line = x + size + 8, y + h / 2
-            words = (f'<text x="{side:.1f}" y="{line - 2:.1f}" font-size="16" fill="{c["text"]}">{escape(name)}</text>'
-                     f'<text x="{side:.1f}" y="{line + 15:.1f}" font-size="14" fill="{c["muted"]}" class="share">{share}</text>')
+            side, line = x + size + 7, y + h / 2
+            words = (f'<text x="{side:.1f}" y="{line - 1:.1f}" font-size="15" fill="{c["text"]}">{escape(name)}</text>'
+                     f'<text x="{side:.1f}" y="{line + 14:.1f}" font-size="13" fill="{c["muted"]}" class="share">{share}</text>')
         hearts.append(
             f'<g class="heart" style="animation-delay: {-0.7 * i:.1f}s">'
             f'<path transform="translate({x} {y + (h - size * 0.92) / 2:.1f}) rotate({TILTS[i % len(TILTS)]} {size / 2:.1f} {size / 2:.1f}) '
             f'scale({size / 24:.3f})" d="{HEART}" fill="{colour}"/>{words}</g>'
         )
 
-    ax, ay, aw = s["art"]
-    floor = ay + aw * ART_RATIO
+    tall = ART_WIDTH * ART_RATIO
     summary = ", ".join(f"{name} {percent:.1f}%" for name, percent in rows)
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-labelledby="t d">
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" viewBox="0 0 {WIDTH} {HEIGHT}" role="img" aria-labelledby="t d">
 <title id="t">{escape(TITLE)}</title>
 <desc id="d">{escape(summary)}</desc>
 <style>
@@ -221,9 +218,8 @@ text {{ font-family: "Fredoka", system-ui, sans-serif; font-weight: 600; }}
 @keyframes float {{ 50% {{ transform: translateY(-5px); }} }}
 @media (prefers-reduced-motion: reduce) {{ .heart {{ animation: none; }} }}
 </style>
-<image href="{art}" x="{ax}" y="{ay}" width="{aw}" height="{aw * ART_RATIO:.1f}"/>
-<path d="M{s["line"][0]} {floor:.1f}H{s["line"][1]}" stroke="{c["line"]}" stroke-width="2"/>
-<text x="{sum(s["line"]) / 2:.0f}" y="{floor + 20:.1f}" font-size="14" fill="{c["muted"]}" text-anchor="middle" class="share">{CREDIT}</text>
+<image href="{art}" x="{ART_X}" y="{ART_Y}" width="{ART_WIDTH}" height="{tall:.1f}"/>
+<path d="M0 {ART_Y + tall:.1f}H{LINE}" stroke="{c["line"]}" stroke-width="2"/>
 {"".join(hearts)}
 </svg>
 '''
@@ -240,8 +236,7 @@ def main():
     face = font_face()
     art = data_uri(ART, "image/gif")
     for theme in THEMES:
-        for shape in SHAPES:
-            (OUT / f"languages-{theme}{shape}.svg").write_text(render(rows, theme, shape, face, art, marks), encoding="utf-8")
+        (OUT / f"languages-{theme}.svg").write_text(render(rows, theme, face, art, marks), encoding="utf-8")
     print(", ".join(f"{name} {percent:.1f}%" for name, percent in rows))
 
 
