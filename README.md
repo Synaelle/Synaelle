@@ -9,8 +9,7 @@
 </a>
 </p>
 
-# Projects
-
-| | App | Use |
-|:-:|:--|:--|
-| <img src="https://raw.githubusercontent.com/Synaelle/ficelle/main/packages/ui/brand/app-icon-transparent.svg" width="32" alt=""> | **[Ficelle](https://github.com/Synaelle/ficelle)** | Notes app |
+<p>
+<a href="https://github.com/Synaelle/ficelle"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/projects/ficelle-dark.svg"><img src="assets/projects/ficelle-light.svg" alt="Ficelle, Notes app"></picture></a>
+<a href="https://github.com/Synaelle/lapinette"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/projects/lapinette-dark.svg"><img src="assets/projects/lapinette-light.svg" alt="Lapinette, Reminders app"></picture></a>
+</p>
