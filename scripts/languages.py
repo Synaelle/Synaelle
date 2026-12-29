@@ -50,11 +50,10 @@ AIMS = ((0.2, 0.5), (0.58, 0.22), (0.86, 0.42), (0.58, 0.62), (0.58, 0.92), (0.8
 UNIT = 22            # the size of a heart of 1%
 
 # the wide picture, as wide as the README on a 1080p screen
-WIDE_WIDTH, WIDE_TALLEST = 846, 270
+WIDE_WIDTH, WIDE_TALLEST = 846, 190
 WIDE_EDGE = 8        # room around the hearts for their float
-WIDE_GAPS = 20, 64   # between a heart and the next, at least and at most
-WIDE_SWING = 40      # how far up or down from the middle a heart goes
-WIDE_INSIDE_MIN = 14 # the smallest name written inside a heart
+WIDE_GAPS = 20, 34   # between a heart and the next, at least and at most
+WIDE_SWING = 30      # how far up or down from the middle a heart goes
 
 HEART = ("M12 21.5C5 16.5 1 12.6 1 7.6 1 4 3.7 1.2 7 1.2c2.1 0 3.8 1 5 2.8"
          "C13.2 2.2 14.9 1.2 17 1.2c3.3 0 6 2.8 6 6.4 0 5-4 8.9-11 13.9Z")
@@ -150,13 +149,13 @@ def ink_on(colour):
     return INK if 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.19 else PAPER
 
 
-def measure(rows, unit, smallest=INSIDE_MIN):
+def measure(rows, unit):
     """[(heart size, name size, box width, box height)]. A name size of 0 puts the name beside the heart."""
     boxes = []
     for name, percent in rows:
         size = unit * math.sqrt(percent)
         inside = min(size * 0.2, size * 0.74 / (LETTER * len(name)))
-        if inside >= smallest:
+        if inside >= INSIDE_MIN:
             boxes.append((size, inside, size, size))
         else:
             boxes.append((size, 0, size + 7 + max(len(name) * LETTER * 15, 34), max(size, 34)))
@@ -205,7 +204,7 @@ def nest(rows, unit, gap):
 
     Each heart goes high or low in turn, then slides left until it is a gap from the others.
     """
-    boxes = measure(rows, unit, WIDE_INSIDE_MIN)
+    boxes = measure(rows, unit)
     placed, spots = [], []
     for i, box in enumerate(boxes):
         side = 0 if i == 0 else 1 if i % 2 == 0 else -1
