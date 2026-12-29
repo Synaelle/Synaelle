@@ -5,8 +5,8 @@ Reads the languages of every repository the token can see, adds up their
 bytes and writes assets/languages-dark.svg and assets/languages-light.svg.
 Only the Python standard library is used.
 
-Hearts float beside Synaelle. The area of each one is the share of its
-language, in the colour GitHub gives it.
+The area of each heart is the share of its language, in the colour GitHub
+gives it.
 """
 
 import argparse
@@ -23,7 +23,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FONTS = ROOT / "assets" / "fonts"
 OUT = ROOT / "assets"
-ART = OUT / "synaelle.gif"
 
 LINGUIST = "https://raw.githubusercontent.com/github-linguist/linguist/main/lib/linguist/languages.yml"
 OWNER = os.environ.get("OWNER", "Synaelle")
@@ -37,21 +36,17 @@ TITLE = "Most used languages"
 
 # Ficelle tokens
 THEMES = {
-    "dark": {"line": "#423B38", "text": "#E6DFD8", "muted": "#9A918A"},
-    "light": {"line": "#CBC6BC", "text": "#161413", "muted": "#5E5853"},
+    "dark": {"text": "#E6DFD8", "muted": "#9A918A"},
+    "light": {"text": "#161413", "muted": "#5E5853"},
 }
 INK, PAPER = "#161413", "#FFFFFF"
 
-WIDTH, HEIGHT = 640, 210
-ART_X, ART_Y, ART_WIDTH = 14, 12, 196
-# the line she sits on, from the left edge
-LINE = 226
+WIDTH, HEIGHT = 416, 210
 # where the hearts go (left, top, right, bottom) and the spot in it each one
 # aims for, biggest first, as parts of its width and height
-BOX = (236, 4, 640, 206)
+BOX = (6, 4, 410, 206)
 AIMS = ((0.2, 0.5), (0.58, 0.22), (0.86, 0.42), (0.58, 0.62), (0.58, 0.92), (0.88, 0.92))
 UNIT = 22            # the size of a heart of 1%
-ART_RATIO = 300 / 303
 
 HEART = ("M12 21.5C5 16.5 1 12.6 1 7.6 1 4 3.7 1.2 7 1.2c2.1 0 3.8 1 5 2.8"
          "C13.2 2.2 14.9 1.2 17 1.2c3.3 0 6 2.8 6 6.4 0 5-4 8.9-11 13.9Z")
@@ -177,7 +172,7 @@ def place(boxes):
     return [(x, y) for x, y, _, _ in placed]
 
 
-def render(rows, theme, face, art, marks):
+def render(rows, theme, face, marks):
     c = THEMES[theme]
     unit = UNIT
     boxes = measure(rows, unit)
@@ -205,7 +200,6 @@ def render(rows, theme, face, art, marks):
             f'scale({size / 24:.3f})" d="{HEART}" fill="{colour}"/>{words}</g>'
         )
 
-    tall = ART_WIDTH * ART_RATIO
     summary = ", ".join(f"{name} {percent:.1f}%" for name, percent in rows)
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" viewBox="0 0 {WIDTH} {HEIGHT}" role="img" aria-labelledby="t d">
 <title id="t">{escape(TITLE)}</title>
@@ -218,8 +212,6 @@ text {{ font-family: "Fredoka", system-ui, sans-serif; font-weight: 600; }}
 @keyframes float {{ 50% {{ transform: translateY(-5px); }} }}
 @media (prefers-reduced-motion: reduce) {{ .heart {{ animation: none; }} }}
 </style>
-<image href="{art}" x="{ART_X}" y="{ART_Y}" width="{ART_WIDTH}" height="{tall:.1f}"/>
-<path d="M0 {ART_Y + tall:.1f}H{LINE}" stroke="{c["line"]}" stroke-width="2"/>
 {"".join(hearts)}
 </svg>
 '''
@@ -234,9 +226,8 @@ def main():
     rows = shares(totals)
     marks = language_colours()
     face = font_face()
-    art = data_uri(ART, "image/gif")
     for theme in THEMES:
-        (OUT / f"languages-{theme}.svg").write_text(render(rows, theme, face, art, marks), encoding="utf-8")
+        (OUT / f"languages-{theme}.svg").write_text(render(rows, theme, face, marks), encoding="utf-8")
     print(", ".join(f"{name} {percent:.1f}%" for name, percent in rows))
 
 

@@ -1,6 +1,5 @@
 <p>
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/languages-dark.svg"><img src="assets/languages-light.svg" alt="Synaelle beside hearts as big as the share of each of her most used languages"></picture><br>
-<a href="https://linktr.ee/paccha_"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/credit-dark.svg"><img src="assets/credit-light.svg" alt="Art by Paccha"></picture></a>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/languages-dark.svg"><img src="assets/languages-light.svg" alt="Hearts as big as the share of each of Synaelle's most used languages"></picture>
 </p>
 
 <p>

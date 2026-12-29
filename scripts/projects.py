@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Draw the links of the profile README, the art credit and the projects.
+"""Draw the project links of the profile README.
 
 Each is a picture of its own, since a part of a picture cannot be a link.
 Reads the icons in assets/projects/icons and writes a dark and a light
-picture per project in assets/projects, and the credit in assets. Run
-it after changing PROJECTS, then add the project to the README. Only the
-Python standard library is used.
+picture per project in assets/projects. Run it after changing PROJECTS,
+then add the project to the README. Only the Python standard library is
+used.
 """
 
 from html import escape
 
-from languages import LINE, OUT, THEMES, data_uri, font_face
+from languages import OUT, THEMES, data_uri, font_face
 
 # repository, name, use, icon file, the share of the tile its shape fills, and
 # whether the tile is dark, which needs a rim to show on a dark page. An icon
@@ -26,8 +26,6 @@ TILES = {
     "dark": {"fill": "#1B1817", "rim": "#38312E"},
     "light": {"fill": "#0F0F10", "rim": "#2A2829"},
 }
-
-CREDIT = "art by Paccha"
 
 WIDTH, HEIGHT = 210, 60
 SIZE, RADIUS = 48, 11.5
@@ -58,23 +56,8 @@ text {{ font-family: "Fredoka", system-ui, sans-serif; }}
 '''
 
 
-def credit(theme, face):
-    """Centred under the line she sits on."""
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{LINE}" height="18" viewBox="0 0 {LINE} 18" role="img" aria-labelledby="t">
-<title id="t">{CREDIT}</title>
-<style>
-{face}
-text {{ font-family: "Fredoka", system-ui, sans-serif; font-size: 13px; font-weight: 500; fill: {THEMES[theme]["muted"]}; }}
-</style>
-<text x="{LINE / 2:.0f}" y="13" text-anchor="middle">{CREDIT}</text>
-</svg>
-'''
-
-
 def main():
     face = font_face()
-    for theme in THEMES:
-        (OUT / f"credit-{theme}.svg").write_text(credit(theme, face), encoding="utf-8")
     for repo, name, use, icon, share, dark in PROJECTS:
         for theme in THEMES:
             (FOLDER / f"{repo}-{theme}.svg").write_text(render(name, use, icon, share, dark, theme, face), encoding="utf-8")
