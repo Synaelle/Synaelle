@@ -1,5 +1,5 @@
 <p>
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/languages-dark.svg"><img src="assets/languages-light.svg" alt="Hearts as big as the share of each of Synaelle's most used languages"></picture>
+<picture><source media="(min-width: 1280px) and (prefers-color-scheme: dark)" srcset="assets/languages-wide-dark.svg"><source media="(min-width: 1280px)" srcset="assets/languages-wide-light.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/languages-dark.svg"><img src="assets/languages-light.svg" alt="Hearts as big as the share of each of Synaelle's most used languages"></picture>
 </p>
 
 <p>

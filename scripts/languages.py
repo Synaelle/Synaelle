@@ -2,7 +2,8 @@
 """Draw the "Most used languages" picture for the profile README.
 
 Reads the languages of every repository the token can see, adds up their
-bytes and writes assets/languages-dark.svg and assets/languages-light.svg.
+bytes and writes a dark and a light picture in assets, and a wide one of each
+for computers.
 Only the Python standard library is used.
 
 The area of each heart is the share of its language, in the colour GitHub
@@ -47,6 +48,13 @@ WIDTH, HEIGHT = 416, 210
 BOX = (6, 4, 410, 206)
 AIMS = ((0.2, 0.5), (0.58, 0.22), (0.86, 0.42), (0.58, 0.62), (0.58, 0.92), (0.88, 0.92))
 UNIT = 22            # the size of a heart of 1%
+
+# the wide picture, as wide as the README on a 1080p screen
+WIDE_WIDTH, WIDE_TALLEST = 846, 270
+WIDE_EDGE = 8        # room around the hearts for their float
+WIDE_GAPS = 20, 64   # between a heart and the next, at least and at most
+WIDE_SWING = 40      # how far up or down from the middle a heart goes
+WIDE_INSIDE_MIN = 14 # the smallest name written inside a heart
 
 HEART = ("M12 21.5C5 16.5 1 12.6 1 7.6 1 4 3.7 1.2 7 1.2c2.1 0 3.8 1 5 2.8"
          "C13.2 2.2 14.9 1.2 17 1.2c3.3 0 6 2.8 6 6.4 0 5-4 8.9-11 13.9Z")
@@ -142,13 +150,13 @@ def ink_on(colour):
     return INK if 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.19 else PAPER
 
 
-def measure(rows, unit):
+def measure(rows, unit, smallest=INSIDE_MIN):
     """[(heart size, name size, box width, box height)]. A name size of 0 puts the name beside the heart."""
     boxes = []
     for name, percent in rows:
         size = unit * math.sqrt(percent)
         inside = min(size * 0.2, size * 0.74 / (LETTER * len(name)))
-        if inside >= INSIDE_MIN:
+        if inside >= smallest:
             boxes.append((size, inside, size, size))
         else:
             boxes.append((size, 0, size + 7 + max(len(name) * LETTER * 15, 34), max(size, 34)))
@@ -172,13 +180,82 @@ def place(boxes):
     return [(x, y) for x, y, _, _ in placed]
 
 
-def render(rows, theme, face, marks):
-    c = THEMES[theme]
+def outline(box, tilt):
+    """Points around a heart and the name beside it as render draws them, from the corner of their box."""
+    size, inside, w, h = box
+    right = (((12, 4), (13.2, 2.2), (14.9, 1.2), (17, 1.2)), ((17, 1.2), (20.3, 1.2), (23, 4), (23, 7.6)),
+             ((23, 7.6), (23, 12.6), (19, 16.5), (12, 21.5)))
+    points = []
+    for curve in right:
+        for step in range(21):
+            t = step / 20
+            weights = (1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3
+            x, y = (sum(weight * point[axis] for weight, point in zip(weights, curve)) for axis in (0, 1))
+            points += [(x - 12, y - 12), (12 - x, y - 12)]
+    cos, sin = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
+    scale = size / 24
+    shape = [(size / 2 + scale * (x * cos - y * sin), h / 2 + size * 0.04 + scale * (x * sin + y * cos)) for x, y in points]
+    if not inside:
+        shape += [(x, h / 2 + y) for x in (size + 7, w) for y in range(-14, 19, 4)]
+    return shape
+
+
+def nest(rows, unit, gap):
+    """The boxes of measure, the corner of each and the size of the picture.
+
+    Each heart goes high or low in turn, then slides left until it is a gap from the others.
+    """
+    boxes = measure(rows, unit, WIDE_INSIDE_MIN)
+    placed, spots = [], []
+    for i, box in enumerate(boxes):
+        side = 0 if i == 0 else 1 if i % 2 == 0 else -1
+        y = side * WIDE_SWING - box[3] / 2
+        shape = [(px, py + y) for px, py in outline(box, TILTS[i % len(TILTS)])]
+        x = max((ox - px + math.sqrt(gap ** 2 - (oy - py) ** 2)
+                 for ox, oy in placed for px, py in shape if abs(oy - py) < gap), default=0)
+        placed += [(px + x, py) for px, py in shape]
+        spots.append((x, y))
+    left, top = min(x for x, _ in placed), min(y for _, y in placed)
+    return (boxes, [(round(x - left + WIDE_EDGE, 1), round(y - top + WIDE_EDGE, 1)) for x, y in spots],
+            max(x for x, _ in placed) - left + 2 * WIDE_EDGE, max(y for _, y in placed) - top + 2 * WIDE_EDGE)
+
+
+def most(low, high, fits):
+    """The highest value between low and high that fits."""
+    if fits(high):
+        return high
+    for _ in range(12):
+        middle = (low + high) / 2
+        low, high = (middle, high) if fits(middle) else (low, middle)
+    return low
+
+
+def wide_layout(rows):
+    """The biggest hearts that fit the wide picture, then the widest gap between them that does."""
+    def fits(unit, gap):
+        _, _, width, height = nest(rows, unit, gap)
+        return width <= WIDE_WIDTH and height <= WIDE_TALLEST
+
+    unit = most(0, WIDE_TALLEST, lambda unit: fits(unit, WIDE_GAPS[0]))
+    gap = most(*WIDE_GAPS, lambda gap: fits(unit, gap))
+    boxes, spots, width, height = nest(rows, unit, gap)
+    return boxes, spots, math.ceil(width), math.ceil(height)
+
+
+def layout(rows):
     unit = UNIT
     boxes = measure(rows, unit)
     while (spots := place(boxes)) is None:
         unit *= 0.96
         boxes = measure(rows, unit)
+    return boxes, spots, WIDTH, HEIGHT
+
+
+def render(rows, theme, face, marks, wide=False):
+    c = THEMES[theme]
+    if wide:
+        rows = sorted(rows, key=lambda row: -row[1])
+    boxes, spots, width, height = wide_layout(rows) if wide else layout(rows)
 
     hearts = []
     for i, ((name, percent), (size, inside, _, h), (x, y)) in enumerate(zip(rows, boxes, spots)):
@@ -201,7 +278,7 @@ def render(rows, theme, face, marks):
         )
 
     summary = ", ".join(f"{name} {percent:.1f}%" for name, percent in rows)
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" viewBox="0 0 {WIDTH} {HEIGHT}" role="img" aria-labelledby="t d">
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-labelledby="t d">
 <title id="t">{escape(TITLE)}</title>
 <desc id="d">{escape(summary)}</desc>
 <style>
@@ -228,6 +305,7 @@ def main():
     face = font_face()
     for theme in THEMES:
         (OUT / f"languages-{theme}.svg").write_text(render(rows, theme, face, marks), encoding="utf-8")
+        (OUT / f"languages-wide-{theme}.svg").write_text(render(rows, theme, face, marks, wide=True), encoding="utf-8")
     print(", ".join(f"{name} {percent:.1f}%" for name, percent in rows))
 
 
